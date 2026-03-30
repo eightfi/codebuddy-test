@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  backend:
+    image: node:18
+    container_name: task-api
+    working_dir: /app
+    volumes:
+      - ./backend:/app
+      - ./data:/data
+    ports:
+      - "3000:3000"
+    command: sh -c "npm install && node server.js"
+    environment:
+      - NODE_ENV=production
+      - DB_PATH=/data/tasks.db
+    restart: always
+
+  frontend:
+    image: nginx:alpine
+    container_name: task-web
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: always

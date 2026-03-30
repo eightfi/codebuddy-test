@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>重要事务记录与闹钟提醒</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-tasks"></i>
+                    <div>
+                        <h1>重要事务记录与闹钟提醒</h1>
+                        <p>高效、清晰地管理您的关键任务</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-container">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <nav class="nav-menu">
+                    <a href="#" class="nav-item active" data-tab="tasks">
+                        <i class="fas fa-list-check"></i>
+                        <span>事务列表</span>
+                    </a>
+                    <a href="#" class="nav-item" data-tab="add">
+                        <i class="fas fa-plus-circle"></i>
+                        <span>添加事务</span>
+                    </a>
+                    <a href="#" class="nav-item" data-tab="alarms">
+                        <i class="fas fa-clock"></i>
+                        <span>闹钟提醒</span>
+                    </a>
+                    <a href="#" class="nav-item" data-tab="stats">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>统计概览</span>
+                    </a>
+                    <a href="#" class="nav-item" data-tab="settings">
+                        <i class="fas fa-cog"></i>
+                        <span>设置</span>
+                    </a>
+                </nav>
+                <div class="sidebar-footer">
+                    <button class="btn btn-outline btn-sm" id="helpBtn">
+                        <i class="fas fa-question-circle"></i> 帮助
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="content">
+                <!-- Tasks Tab -->
+                <div id="tasksTab" class="tab-content active">
+                    <div class="page-header">
+                        <h2><i class="fas fa-list-check"></i> 事务列表</h2>
+                        <div class="filter-bar">
+                            <select id="filterPriority" class="form-select">
+                                <option value="">全部优先级</option>
+                                <option value="high">高优先级</option>
+                                <option value="medium">中优先级</option>
+                                <option value="low">低优先级</option>
+                            </select>
+                            <select id="filterCategory" class="form-select">
+                                <option value="">全部分类</option>
+                                <option value="工作">工作</option>
+                                <option value="个人">个人</option>
+                                <option value="健康">健康</option>
+                                <option value="学习">学习</option>
+                                <option value="其他">其他</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="taskList" class="task-list"></div>
+                    <div id="emptyState" class="empty-state" style="display: none;">
+                        <i class="fas fa-inbox"></i>
+                        <p>暂无事务记录</p>
+                        <button class="btn btn-primary" onclick="switchTab('add')">添加第一个事务</button>
+                    </div>
+                </div>
+
+                <!-- Add Task Tab -->
+                <div id="addTab" class="tab-content">
+                    <div class="page-header">
+                        <h2><i class="fas fa-plus-circle"></i> 添加新事务</h2>
+                    </div>
+                    <div class="form-container">
+                        <form id="addTaskForm">
+                            <div class="form-group">
+                                <label class="form-label">标题 <span class="required">*</span></label>
+                                <input type="text" id="taskTitle" class="form-input" placeholder="请输入事务标题" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">描述</label>
+                                <textarea id="taskDescription" class="form-textarea" placeholder="请输入事务描述" rows="3"></textarea>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">优先级</label>
+                                    <select id="taskPriority" class="form-select">
+                                        <option value="high">高优先级</option>
+                                        <option value="medium" selected>中优先级</option>
+                                        <option value="low">低优先级</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">分类</label>
+                                    <select id="taskCategory" class="form-select">
+                                        <option value="工作" selected>工作</option>
+                                        <option value="个人">个人</option>
+                                        <option value="健康">健康</option>
+                                        <option value="学习">学习</option>
+                                        <option value="其他">其他</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">截止日期</label>
+                                    <input type="date" id="taskDueDate" class="form-input">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">
+                                        <input type="checkbox" id="taskHasAlarm" class="form-checkbox">
+                                        设置提醒
+                                    </label>
+                                    <input type="time" id="taskAlarmTime" class="form-input" value="09:00" disabled>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> 保存事务
+                                </button>
+                                <button type="button" class="btn btn-secondary" onclick="resetTaskForm()">
+                                    重置
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Alarms Tab -->
+                <div id="alarmsTab" class="tab-content">
+                    <div class="page-header">
+                        <h2><i class="fas fa-clock"></i> 闹钟提醒</h2>
+                        <button class="btn btn-primary" onclick="showAddAlarmModal()">
+                            <i class="fas fa-plus"></i> 添加新提醒
+                        </button>
+                    </div>
+                    <div class="info-box">
+                        <i class="fas fa-info-circle"></i>
+                        <span>设置的提醒将在指定时间通过浏览器通知提醒您。</span>
+                    </div>
+                    <div id="alarmList" class="alarm-list"></div>
+                </div>
+
+                <!-- Stats Tab -->
+                <div id="statsTab" class="tab-content">
+                    <div class="page-header">
+                        <h2><i class="fas fa-chart-bar"></i> 统计概览</h2>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon total"><i class="fas fa-tasks"></i></div>
+                            <div class="stat-info">
+                                <h3>总事务数</h3>
+                                <p class="stat-number" id="statTotal">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon completed"><i class="fas fa-check-circle"></i></div>
+                            <div class="stat-info">
+                                <h3>已完成</h3>
+                                <p class="stat-number" id="statCompleted">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon high"><i class="fas fa-exclamation-circle"></i></div>
+                            <div class="stat-info">
+                                <h3>高优先级</h3>
+                                <p class="stat-number" id="statHigh">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon alarm"><i class="fas fa-bell"></i></div>
+                            <div class="stat-info">
+                                <h3>活跃提醒</h3>
+                                <p class="stat-number" id="statAlarms">0</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <h3>优先级分布</h3>
+                        <div class="priority-chart">
+                            <div class="chart-item">
+                                <span class="chart-label">高优先级</span>
+                                <div class="chart-bar"><div class="chart-fill high" id="chartHigh"></div></div>
+                                <span class="chart-value" id="chartHighValue">0</span>
+                            </div>
+                            <div class="chart-item">
+                                <span class="chart-label">中优先级</span>
+                                <div class="chart-bar"><div class="chart-fill medium" id="chartMedium"></div></div>
+                                <span class="chart-value" id="chartMediumValue">0</span>
+                            </div>
+                            <div class="chart-item">
+                                <span class="chart-label">低优先级</span>
+                                <div class="chart-bar"><div class="chart-fill low" id="chartLow"></div></div>
+                                <span class="chart-value" id="chartLowValue">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Tab -->
+                <div id="settingsTab" class="tab-content">
+                    <div class="page-header">
+                        <h2><i class="fas fa-cog"></i> 设置</h2>
+                    </div>
+                    <div class="settings-list">
+                        <div class="setting-item">
+                            <div class="setting-info">
+                                <h4>浏览器通知</h4>
+                                <p>启用后可以在指定时间收到提醒通知</p>
+                            </div>
+                            <button class="btn btn-primary" id="enableNotificationBtn">启用通知</button>
+                        </div>
+                        <div class="setting-item">
+                            <div class="setting-info">
+                                <h4>自动保存</h4>
+                                <p>自动保存您的所有更改到本地存储</p>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="autoSaveToggle" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="setting-item">
+                            <div class="setting-info">
+                                <h4>导出数据</h4>
+                                <p>将所有数据导出为JSON文件进行备份</p>
+                            </div>
+                            <button class="btn btn-outline" id="exportBtn">
+                                <i class="fas fa-download"></i> 导出
+                            </button>
+                        </div>
+                        <div class="setting-item">
+                            <div class="setting-info">
+                                <h4>导入数据</h4>
+                                <p>从JSON文件恢复数据</p>
+                            </div>
+                            <label class="btn btn-outline">
+                                <i class="fas fa-upload"></i> 导入
+                                <input type="file" id="importBtn" accept=".json" style="display: none;">
+                            </label>
+                        </div>
+                        <div class="setting-item">
+                            <div class="setting-info">
+                                <h4>清除所有数据</h4>
+                                <p class="text-danger">此操作不可恢复，请谨慎操作</p>
+                            </div>
+                            <button class="btn btn-danger" id="clearDataBtn">
+                                <i class="fas fa-trash"></i> 清除
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <footer class="footer">
+            <p>&copy; 2026 重要事务记录系统 | <a href="#" onclick="showAbout(); return false;">关于</a></p>
+        </footer>
+    </div>
+
+    <!-- Modal: Add Alarm -->
+    <div id="addAlarmModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>添加新提醒</h3>
+                <button class="modal-close" onclick="closeAddAlarmModal()">&times;</button>
+            </div>
+            <form id="addAlarmForm">
+                <div class="form-group">
+                    <label class="form-label">提醒标题 <span class="required">*</span></label>
+                    <input type="text" id="alarmTitle" class="form-input" placeholder="例如：会议提醒" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">提醒时间 <span class="required">*</span></label>
+                    <input type="time" id="alarmTime" class="form-input" value="09:00" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">重复模式</label>
+                    <select id="alarmRepeat" class="form-select">
+                        <option value="">仅一次</option>
+                        <option value="daily">每天</option>
+                        <option value="weekly">每周</option>
+                        <option value="monthly">每月</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">备注</label>
+                    <textarea id="alarmNote" class="form-textarea" placeholder="可选备注"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeAddAlarmModal()">取消</button>
+                    <button type="submit" class="btn btn-primary">确定</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: About -->
+    <div id="aboutModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>关于</h3>
+                <button class="modal-close" onclick="closeAboutModal()">&times;</button>
+            </div>
+            <div class="about-content">
+                <h3><i class="fas fa-info-circle"></i> 重要事务记录与闹钟提醒系统</h3>
+                <p>这是一个本地运行的应用程序，用于高效管理您的重要任务和提醒。</p>
+                <h4>功能特点：</h4>
+                <ul>
+                    <li>创建、编辑、删除事务</li>
+                    <li>设置优先级和分类</li>
+                    <li>添加定时提醒</li>
+                    <li>数据统计概览</li>
+                    <li>本地数据存储</li>
+                    <li>响应式设计</li>
+                </ul>
+                <p><strong>技术栈：</strong> 纯 HTML/CSS/JS, LocalStorage</p>
+                <p><strong>版本：</strong> 1.0.0</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="closeAboutModal()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

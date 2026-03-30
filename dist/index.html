@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>重要事务记录与闹钟提醒</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --primary: #2d8cf0; --purple: #7b61ff; --bg: #f5f7fa; --white: #fff; --text: #1a1a2e; --gray: #6b7280; --border: #e5e7eb; --danger: #ef4444; --warning: #f59e0b; --success: #10b981; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+        .header { background: linear-gradient(135deg, var(--primary) 0%, var(--purple) 100%); color: white; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .header-content { max-width: 1400px; margin: 0 auto; display: flex; align-items: center; gap: 16px; }
+        .header i { font-size: 28px; }
+        .header h1 { font-size: 22px; margin-bottom: 4px; }
+        .header p { font-size: 13px; opacity: 0.9; }
+        .main { display: flex; max-width: 1400px; margin: 20px auto; gap: 20px; padding: 0 20px; min-height: calc(100vh - 140px); }
+        .sidebar { width: 260px; background: var(--white); border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); height: fit-content; position: sticky; top: 20px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 8px; color: var(--gray); text-decoration: none; font-weight: 500; margin-bottom: 6px; cursor: pointer; transition: all 0.2s; }
+        .nav-item:hover { background: var(--bg); color: var(--primary); }
+        .nav-item.active { background: linear-gradient(135deg, var(--primary) 0%, var(--purple) 100%); color: white; }
+        .nav-item i { width: 24px; text-align: center; }
+        .content { flex: 1; background: var(--white); border-radius: 12px; padding: 28px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .tab { display: none; }
+        .tab.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        h2 { font-size: 22px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+        h2 i { color: var(--primary); }
+        .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary) 0%, var(--purple) 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(45,140,240,0.4); }
+        .btn-secondary { background: var(--bg); color: var(--gray); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .form-group { margin-bottom: 18px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+        label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 14px; }
+        input, select, textarea { width: 100%; padding: 10px 14px; border: 2px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; transition: all 0.2s; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+        textarea { resize: vertical; min-height: 80px; }
+        .filter-bar { display: flex; gap: 12px; margin-bottom: 20px; }
+        .filter-bar select { width: auto; min-width: 140px; }
+        .card { border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 14px; transition: all 0.2s; }
+        .card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); transform: translateY(-2px); }
+        .card.high { border-left: 4px solid var(--danger); }
+        .card.medium { border-left: 4px solid var(--warning); }
+        .card.low { border-left: 4px solid var(--success); }
+        .card.completed { opacity: 0.7; background: #f9fafb; }
+        .card.completed .card-title { text-decoration: line-through; }
+        .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+        .card-title { font-size: 16px; font-weight: 600; flex: 1; }
+        .card-actions { display: flex; gap: 6px; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .badge-high { background: #fee2e2; color: var(--danger); }
+        .badge-medium { background: #fef3c7; color: var(--warning); }
+        .badge-low { background: #d1fae5; color: var(--success); }
+        .card-meta { display: flex; gap: 16px; font-size: 13px; color: var(--gray); margin-top: 10px; flex-wrap: wrap; }
+        .card-meta span { display: flex; align-items: center; gap: 6px; }
+        .card-meta i { color: var(--primary); }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat { background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 20px; display: flex; align-items: center; gap: 14px; }
+        .stat-icon { width: 50px; height: 50px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+        .stat-icon.blue { background: #dbeafe; color: var(--primary); }
+        .stat-icon.green { background: #d1fae5; color: var(--success); }
+        .stat-icon.red { background: #fee2e2; color: var(--danger); }
+        .stat-icon.purple { background: #ede9fe; color: var(--purple); }
+        .stat-info h4 { font-size: 13px; color: var(--gray); margin-bottom: 4px; }
+        .stat-info .num { font-size: 28px; font-weight: 700; }
+        .empty { text-align: center; padding: 60px 20px; color: var(--gray); }
+        .empty i { font-size: 60px; margin-bottom: 16px; opacity: 0.4; }
+        .switch { position: relative; display: inline-block; width: 46px; height: 26px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #ccc; transition: 0.3s; border-radius: 26px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: white; transition: 0.3s; border-radius: 50%; }
+        input:checked + .slider { background: linear-gradient(135deg, var(--primary), var(--purple)); }
+        input:checked + .slider:before { transform: translateX(20px); }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+        .modal.active { display: flex; }
+        .modal-content { background: var(--white); border-radius: 12px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px; border-bottom: 1px solid var(--border); }
+        .modal-header h3 { font-size: 18px; }
+        .modal-close { background: none; border: none; font-size: 24px; color: var(--gray); cursor: pointer; width: 32px; height: 32px; border-radius: 6px; }
+        .modal-close:hover { background: var(--bg); }
+        .modal-body { padding: 20px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 0 20px 20px; }
+        .toast { position: fixed; top: 90px; right: 20px; background: var(--white); padding: 14px 20px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px; z-index: 1001; animation: slideIn 0.3s ease; border-left: 4px solid var(--success); }
+        .toast.error { border-left-color: var(--danger); }
+        .toast.info { border-left-color: var(--primary); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .footer { text-align: center; padding: 20px; color: var(--gray); font-size: 13px; border-top: 1px solid var(--border); margin-top: auto; }
+        @media (max-width: 768px) { .main { flex-direction: column; } .sidebar { width: 100%; position: static; } .form-row { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <i class="fas fa-tasks"></i>
+            <div>
+                <h1>重要事务记录与闹钟提醒</h1>
+                <p>高效、清晰地管理您的关键任务</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="main">
+        <aside class="sidebar">
+            <nav>
+                <a class="nav-item active" data-tab="tasks"><i class="fas fa-list-check"></i><span>事务列表</span></a>
+                <a class="nav-item" data-tab="add"><i class="fas fa-plus-circle"></i><span>添加事务</span></a>
+                <a class="nav-item" data-tab="alarms"><i class="fas fa-clock"></i><span>闹钟提醒</span></a>
+                <a class="nav-item" data-tab="stats"><i class="fas fa-chart-bar"></i><span>统计概览</span></a>
+                <a class="nav-item" data-tab="settings"><i class="fas fa-cog"></i><span>设置</span></a>
+            </nav>
+        </aside>
+
+        <main class="content">
+            <div id="tasks" class="tab active">
+                <h2><i class="fas fa-list-check"></i> 事务列表</h2>
+                <div class="filter-bar">
+                    <select id="filterPriority"><option value="">全部优先级</option><option value="high">高优先级</option><option value="medium">中优先级</option><option value="low">低优先级</option></select>
+                    <select id="filterCategory"><option value="">全部分类</option><option value="工作">工作</option><option value="个人">个人</option><option value="健康">健康</option><option value="学习">学习</option><option value="其他">其他</option></select>
+                </div>
+                <div id="taskList"></div>
+                <div id="emptyState" class="empty" style="display:none;"><i class="fas fa-inbox"></i><p>暂无事务记录</p><button class="btn btn-primary" onclick="showTab('add')">添加第一个事务</button></div>
+            </div>
+
+            <div id="add" class="tab">
+                <h2><i class="fas fa-plus-circle"></i> 添加新事务</h2>
+                <form id="taskForm">
+                    <div class="form-group"><label>标题 <span style="color:var(--danger)">*</span></label><input type="text" id="taskTitle" required></div>
+                    <div class="form-group"><label>描述</label><textarea id="taskDesc"></textarea></div>
+                    <div class="form-row">
+                        <div class="form-group"><label>优先级</label><select id="taskPriority"><option value="high">高优先级</option><option value="medium" selected>中优先级</option><option value="low">低优先级</option></select></div>
+                        <div class="form-group"><label>分类</label><select id="taskCategory"><option value="工作" selected>工作</option><option value="个人">个人</option><option value="健康">健康</option><option value="学习">学习</option><option value="其他">其他</option></select></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>截止日期</label><input type="date" id="taskDate"></div>
+                        <div class="form-group"><label><input type="checkbox" id="taskAlarm"> 设置提醒</label><input type="time" id="taskAlarmTime" value="09:00" disabled></div>
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> 保存事务</button>
+                    <button type="button" class="btn btn-secondary" onclick="resetTaskForm()">重置</button>
+                </form>
+            </div>
+
+            <div id="alarms" class="tab">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+                    <h2><i class="fas fa-clock"></i> 闹钟提醒</h2>
+                    <button class="btn btn-primary" onclick="openAlarmModal()"><i class="fas fa-plus"></i> 添加新提醒</button>
+                </div>
+                <div style="background:#dbeafe;border-left:4px solid var(--primary);padding:14px 16px;border-radius:6px;margin-bottom:20px;color:#1e40af;"><i class="fas fa-info-circle"></i> 设置的提醒将在指定时间通过浏览器通知提醒您。</div>
+                <div id="alarmList"></div>
+            </div>
+
+            <div id="stats" class="tab">
+                <h2><i class="fas fa-chart-bar"></i> 统计概览</h2>
+                <div class="stats">
+                    <div class="stat"><div class="stat-icon blue"><i class="fas fa-tasks"></i></div><div class="stat-info"><h4>总事务数</h4><div class="num" id="statTotal">0</div></div></div>
+                    <div class="stat"><div class="stat-icon green"><i class="fas fa-check-circle"></i></div><div class="stat-info"><h4>已完成</h4><div class="num" id="statDone">0</div></div></div>
+                    <div class="stat"><div class="stat-icon red"><i class="fas fa-exclamation-circle"></i></div><div class="stat-info"><h4>高优先级</h4><div class="num" id="statHigh">0</div></div></div>
+                    <div class="stat"><div class="stat-icon purple"><i class="fas fa-bell"></i></div><div class="stat-info"><h4>活跃提醒</h4><div class="num" id="statAlarms">0</div></div></div>
+                </div>
+            </div>
+
+            <div id="settings" class="tab">
+                <h2><i class="fas fa-cog"></i> 设置</h2>
+                <div class="card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div><h4>浏览器通知</h4><p style="font-size:13px;color:var(--gray);">启用后可以在指定时间收到提醒通知</p></div>
+                        <button class="btn btn-primary" id="btnNotify" onclick="requestNotify()">启用通知</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div><h4>自动保存</h4><p style="font-size:13px;color:var(--gray);">自动保存您的所有更改到本地存储</p></div>
+                        <label class="switch"><input type="checkbox" id="autoSave" checked onchange="toggleAutoSave()"><span class="slider"></span></label>
+                    </div>
+                </div>
+                <div class="card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div><h4>导出数据</h4><p style="font-size:13px;color:var(--gray);">将所有数据导出为JSON文件进行备份</p></div>
+                        <button class="btn btn-secondary" onclick="exportData()"><i class="fas fa-download"></i> 导出</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div><h4>导入数据</h4><p style="font-size:13px;color:var(--gray);">从JSON文件恢复数据</p></div>
+                        <label class="btn btn-secondary"><i class="fas fa-upload"></i> 导入<input type="file" id="importFile" accept=".json" style="display:none;" onchange="importData(this)"></label>
+                    </div>
+                </div>
+                <div class="card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div><h4>清除所有数据</h4><p style="font-size:13px;color:var(--danger);">此操作不可恢复，请谨慎操作</p></div>
+                        <button class="btn btn-danger" onclick="clearAll()"><i class="fas fa-trash"></i> 清除</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal" id="alarmModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>添加新提醒</h3><button class="modal-close" onclick="closeAlarmModal()">&times;</button></div>
+            <div class="modal-body">
+                <form id="alarmForm">
+                    <div class="form-group"><label>提醒标题 <span style="color:var(--danger)">*</span></label><input type="text" id="alarmTitle" required></div>
+                    <div class="form-group"><label>提醒时间 <span style="color:var(--danger)">*</span></label><input type="time" id="alarmTime" value="09:00" required></div>
+                    <div class="form-group"><label>重复模式</label><select id="alarmRepeat"><option value="">仅一次</option><option value="daily">每天</option><option value="weekly">每周</option><option value="monthly">每月</option></select></div>
+                    <div class="form-group"><label>备注</label><textarea id="alarmNote"></textarea></div>
+                </form>
+            </div>
+            <div class="modal-footer"><button class="btn btn-secondary" onclick="closeAlarmModal()">取消</button><button class="btn btn-primary" onclick="saveAlarm()">确定</button></div>
+        </div>
+    </div>
+
+    <div id="toastBox"></div>
+
+    <footer class="footer">
+        <p>&copy; 2026 重要事务记录系统 | 版本 1.0.0</p>
+    </footer>
+
+    <script>
+        let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+        let alarms = JSON.parse(localStorage.getItem('alarms') || '[]');
+        let autoSave = localStorage.getItem('autoSave') !== 'false';
+        document.getElementById('autoSave').checked = autoSave;
+
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => showTab(item.dataset.tab));
+        });
+
+        document.getElementById('taskAlarm').addEventListener('change', function() {
+            document.getElementById('taskAlarmTime').disabled = !this.checked;
+        });
+
+        document.getElementById('taskForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            let task = {
+                id: Date.now(),
+                title: document.getElementById('taskTitle').value,
+                desc: document.getElementById('taskDesc').value,
+                priority: document.getElementById('taskPriority').value,
+                category: document.getElementById('taskCategory').value,
+                date: document.getElementById('taskDate').value,
+                alarm: document.getElementById('taskAlarm').checked,
+                alarmTime: document.getElementById('taskAlarmTime').value,
+                completed: false
+            };
+            tasks.push(task);
+            saveData();
+            if(task.alarm) {
+                alarms.push({id:Date.now()+1,title:'提醒: '+task.title,time:task.alarmTime,repeat:'',note:task.desc,enabled:true});
+                saveData();
+            }
+            showToast('事务添加成功');
+            resetTaskForm();
+            showTab('tasks');
+            renderTasks();
+            updateStats();
+        });
+
+        document.getElementById('filterPriority').addEventListener('change', renderTasks);
+        document.getElementById('filterCategory').addEventListener('change', renderTasks);
+
+        function showTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(tab).classList.add('active');
+            document.querySelector('[data-tab="'+tab+'"]').classList.add('active');
+            if(tab==='tasks') renderTasks();
+            if(tab==='alarms') renderAlarms();
+            if(tab==='stats') updateStats();
+        }
+
+        function renderTasks() {
+            let fp = document.getElementById('filterPriority').value;
+            let fc = document.getElementById('filterCategory').value;
+            let filtered = tasks.filter(t => (!fp||t.priority===fp) && (!fc||t.category===fc));
+            let list = document.getElementById('taskList');
+            let empty = document.getElementById('emptyState');
+            if(filtered.length===0) { list.innerHTML=''; empty.style.display='block'; return; }
+            empty.style.display='none';
+            list.innerHTML = filtered.map(t => `
+                <div class="card ${t.priority} ${t.completed?'completed':''}">
+                    <div class="card-header">
+                        <input type="checkbox" ${t.completed?'checked':''} onchange="toggleTask(${t.id})">
+                        <span class="card-title">${escapeHtml(t.title)}</span>
+                        <span class="badge badge-${t.priority}">${t.priority==='high'?'高':t.priority==='medium'?'中':'低'}</span>
+                        <div class="card-actions">
+                            <button class="btn btn-secondary btn-sm" onclick="editTask(${t.id})"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteTask(${t.id})"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                    ${t.desc?`<p style="color:var(--gray);font-size:14px;margin-left:28px;">${escapeHtml(t.desc)}</p>`:''}
+                    <div class="card-meta">
+                        ${t.date?`<span><i class="fas fa-calendar"></i> ${t.date}</span>`:''}
+                        <span><i class="fas fa-tags"></i> ${t.category}</span>
+                        ${t.alarm?`<span><i class="fas fa-bell"></i> ${t.alarmTime}</span>`:''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleTask(id) {
+            let t = tasks.find(x=>x.id===id);
+            if(t){t.completed=!t.completed; saveData(); renderTasks(); updateStats(); showToast(t.completed?'任务已完成':'任务已取消完成');}
+        }
+
+        function editTask(id) {
+            let t = tasks.find(x=>x.id===id);
+            if(!t)return;
+            document.getElementById('taskTitle').value=t.title;
+            document.getElementById('taskDesc').value=t.desc||'';
+            document.getElementById('taskPriority').value=t.priority;
+            document.getElementById('taskCategory').value=t.category;
+            document.getElementById('taskDate').value=t.date||'';
+            document.getElementById('taskAlarm').checked=t.alarm;
+            document.getElementById('taskAlarmTime').value=t.alarmTime||'09:00';
+            document.getElementById('taskAlarmTime').disabled=!t.alarm;
+            tasks = tasks.filter(x=>x.id!==id);
+            saveData();
+            renderTasks();
+            updateStats();
+            showTab('add');
+        }
+
+        function deleteTask(id) {
+            if(!confirm('确定要删除这个事务吗？'))return;
+            tasks = tasks.filter(t=>t.id!==id);
+            saveData();
+            renderTasks();
+            updateStats();
+            showToast('事务已删除');
+        }
+
+        function resetTaskForm() {
+            document.getElementById('taskForm').reset();
+            document.getElementById('taskAlarmTime').disabled=true;
+            document.getElementById('taskDate').value = new Date().toISOString().split('T')[0];
+        }
+
+        function renderAlarms() {
+            let list = document.getElementById('alarmList');
+            if(alarms.length===0){list.innerHTML='<div class="empty"><i class="fas fa-bell-slash"></i><p>暂无提醒设置</p></div>';return;}
+            list.innerHTML = alarms.map(a => `
+                <div class="card" style="display:flex;align-items:center;gap:16px;">
+                    <div style="width:48px;height:48px;background:linear-gradient(135deg,var(--purple),#9d8aff);border-radius:10px;display:flex;align-items:center;justify-content:center;color:white;font-size:20px;"><i class="fas fa-bell"></i></div>
+                    <div style="flex:1;">
+                        <h4>${escapeHtml(a.title)}</h4>
+                        <p style="font-size:13px;color:var(--gray);"><i class="fas fa-clock"></i> ${a.time} ${a.repeat?'<i class="fas fa-repeat" style="margin-left:10px;"></i> '+(a.repeat==='daily'?'每天':a.repeat==='weekly'?'每周':a.repeat==='monthly'?'每月':a.repeat):''} ${a.note?'<span style="margin-left:10px;">'+escapeHtml(a.note)+'</span>':''}</p>
+                    </div>
+                    <label class="switch"><input type="checkbox" ${a.enabled?'checked':''} onchange="toggleAlarm(${a.id})"><span class="slider"></span></label>
+                    <button class="btn btn-danger btn-sm" onclick="deleteAlarm(${a.id})"><i class="fas fa-trash"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function openAlarmModal() { document.getElementById('alarmModal').classList.add('active'); }
+        function closeAlarmModal() { document.getElementById('alarmModal').classList.remove('active'); document.getElementById('alarmForm').reset(); }
+
+        function saveAlarm() {
+            let title = document.getElementById('alarmTitle').value;
+            if(!title){showToast('请输入提醒标题','error');return;}
+            alarms.push({
+                id: Date.now(),
+                title: title,
+                time: document.getElementById('alarmTime').value,
+                repeat: document.getElementById('alarmRepeat').value,
+                note: document.getElementById('alarmNote').value,
+                enabled: true
+            });
+            saveData();
+            renderAlarms();
+            updateStats();
+            closeAlarmModal();
+            showToast('提醒添加成功');
+        }
+
+        function toggleAlarm(id) {
+            let a = alarms.find(x=>x.id===id);
+            if(a){a.enabled=!a.enabled; saveData(); updateStats(); showToast('提醒'+a.enabled?'已启用':'已禁用');}
+        }
+
+        function deleteAlarm(id) {
+            if(!confirm('确定要删除这个提醒吗？'))return;
+            alarms = alarms.filter(a=>a.id!==id);
+            saveData();
+            renderAlarms();
+            updateStats();
+            showToast('提醒已删除');
+        }
+
+        function updateStats() {
+            document.getElementById('statTotal').textContent = tasks.length;
+            document.getElementById('statDone').textContent = tasks.filter(t=>t.completed).length;
+            document.getElementById('statHigh').textContent = tasks.filter(t=>t.priority==='high').length;
+            document.getElementById('statAlarms').textContent = alarms.filter(a=>a.enabled).length;
+        }
+
+        function saveData() {
+            if(autoSave) {
+                localStorage.setItem('tasks', JSON.stringify(tasks));
+                localStorage.setItem('alarms', JSON.stringify(alarms));
+                localStorage.setItem('autoSave', autoSave);
+            }
+        }
+
+        function toggleAutoSave() {
+            autoSave = document.getElementById('autoSave').checked;
+            localStorage.setItem('autoSave', autoSave);
+            showToast(autoSave?'自动保存已开启':'自动保存已关闭');
+        }
+
+        function requestNotify() {
+            if(!('Notification' in window)){showToast('您的浏览器不支持通知','error');return;}
+            Notification.requestPermission().then(p=>{
+                if(p==='granted'){showToast('通知权限已启用');document.getElementById('btnNotify').textContent='已启用';document.getElementById('btnNotify').disabled=true;}
+                else showToast('通知权限被拒绝','error');
+            });
+        }
+
+        function exportData() {
+            let data = {tasks, alarms, exportedAt: new Date().toISOString()};
+            let blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+            let url = URL.createObjectURL(blob);
+            let a = document.createElement('a');
+            a.href = url;
+            a.download = 'tasks-backup-'+new Date().toISOString().split('T')[0]+'.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('数据导出成功');
+        }
+
+        function importData(input) {
+            let file = input.files[0];
+            if(!file)return;
+            let reader = new FileReader();
+            reader.onload = function(e){
+                try {
+                    let data = JSON.parse(e.target.result);
+                    if(data.tasks)tasks=data.tasks;
+                    if(data.alarms)alarms=data.alarms;
+                    saveData();
+                    renderTasks();
+                    renderAlarms();
+                    updateStats();
+                    showToast('数据导入成功');
+                } catch(err){showToast('文件格式错误','error');}
+            };
+            reader.readAsText(file);
+            input.value = '';
+        }
+
+        function clearAll() {
+            if(!confirm('确定要清除所有数据吗？此操作不可恢复！'))return;
+            tasks = []; alarms = [];
+            localStorage.removeItem('tasks');
+            localStorage.removeItem('alarms');
+            renderTasks();
+            renderAlarms();
+            updateStats();
+            showToast('所有数据已清除');
+        }
+
+        function showToast(msg, type='success') {
+            let box = document.getElementById('toastBox');
+            let toast = document.createElement('div');
+            toast.className = 'toast '+type;
+            let icon = type==='success'?'fa-check-circle':type==='error'?'fa-exclamation-circle':'fa-info-circle';
+            toast.innerHTML = `<i class="fas ${icon}"></i><span>${msg}</span>`;
+            box.appendChild(toast);
+            setTimeout(()=>toast.remove(),3000);
+        }
+
+        function escapeHtml(text) {
+            if(!text)return '';
+            return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        }
+
+        setInterval(()=>{
+            if(Notification.permission==='granted'){
+                let now = new Date();
+                let time = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+                alarms.forEach(a=>{
+                    if(a.enabled && a.time===time){
+                        new Notification('⏰ '+a.title,{body:a.note||'时间到了！',icon:'https://cdn-icons-png.flaticon.com/512/3601/3601638.png'});
+                    }
+                });
+            }
+        },60000);
+
+        document.getElementById('taskDate').value = new Date().toISOString().split('T')[0];
+        if('Notification' in window && Notification.permission==='granted'){
+            document.getElementById('btnNotify').textContent='已启用';
+            document.getElementById('btnNotify').disabled=true;
+        }
+        renderTasks();
+        renderAlarms();
+        updateStats();
+    </script>
+</body>
+</html>

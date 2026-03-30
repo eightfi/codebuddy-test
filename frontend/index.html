@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>重要事务记录与闹钟提醒 - 云端版</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --primary: #2d8cf0; --purple: #7b61ff; --bg: #f5f7fa; --white: #fff; --text: #1a1a2e; --gray: #6b7280; --border: #e5e7eb; --danger: #ef4444; --warning: #f59e0b; --success: #10b981; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+        .header { background: linear-gradient(135deg, var(--primary) 0%, var(--purple) 100%); color: white; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .header-content { max-width: 1400px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+        .logo { display: flex; align-items: center; gap: 16px; }
+        .logo i { font-size: 28px; }
+        .logo h1 { font-size: 22px; margin-bottom: 4px; }
+        .logo p { font-size: 13px; opacity: 0.9; }
+        .user-info { display: flex; align-items: center; gap: 12px; }
+        .user-info span { font-size: 14px; }
+        .main { display: flex; max-width: 1400px; margin: 20px auto; gap: 20px; padding: 0 20px; min-height: calc(100vh - 140px); }
+        .sidebar { width: 260px; background: var(--white); border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); height: fit-content; position: sticky; top: 20px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 8px; color: var(--gray); text-decoration: none; font-weight: 500; margin-bottom: 6px; cursor: pointer; transition: all 0.2s; border: none; background: none; width: 100%; font-size: 14px; }
+        .nav-item:hover { background: var(--bg); color: var(--primary); }
+        .nav-item.active { background: linear-gradient(135deg, var(--primary) 0%, var(--purple) 100%); color: white; }
+        .nav-item i { width: 24px; text-align: center; }
+        .content { flex: 1; background: var(--white); border-radius: 12px; padding: 28px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .tab { display: none; }
+        .tab.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        h2 { font-size: 22px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+        h2 i { color: var(--primary); }
+        .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary) 0%, var(--purple) 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(45,140,240,0.4); }
+        .btn-secondary { background: var(--bg); color: var(--gray); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .form-group { margin-bottom: 18px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+        label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 14px; }
+        input, select, textarea { width: 100%; padding: 10px 14px; border: 2px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; transition: all 0.2s; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+        textarea { resize: vertical; min-height: 80px; }
+        .filter-bar { display: flex; gap: 12px; margin-bottom: 20px; }
+        .filter-bar select { width: auto; min-width: 140px; }
+        .card { border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 14px; transition: all 0.2s; }
+        .card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); transform: translateY(-2px); }
+        .card.high { border-left: 4px solid var(--danger); }
+        .card.medium { border-left: 4px solid var(--warning); }
+        .card.low { border-left: 4px solid var(--success); }
+        .card.completed { opacity: 0.7; background: #f9fafb; }
+        .card.completed .card-title { text-decoration: line-through; }
+        .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+        .card-title { font-size: 16px; font-weight: 600; flex: 1; }
+        .card-actions { display: flex; gap: 6px; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .badge-high { background: #fee2e2; color: var(--danger); }
+        .badge-medium { background: #fef3c7; color: var(--warning); }
+        .badge-low { background: #d1fae5; color: var(--success); }
+        .card-meta { display: flex; gap: 16px; font-size: 13px; color: var(--gray); margin-top: 10px; flex-wrap: wrap; }
+        .card-meta span { display: flex; align-items: center; gap: 6px; }
+        .card-meta i { color: var(--primary); }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat { background: linear-gradient(135deg, var(--white) 0%, #f8fafc 100%); border: 1px solid var(--border); border-radius: 10px; padding: 20px; display: flex; align-items: center; gap: 14px; }
+        .stat-icon { width: 50px; height: 50px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+        .stat-icon.blue { background: #dbeafe; color: var(--primary); }
+        .stat-icon.green { background: #d1fae5; color: var(--success); }
+        .stat-icon.red { background: #fee2e2; color: var(--danger); }
+        .stat-icon.purple { background: #ede9fe; color: var(--purple); }
+        .stat-info h4 { font-size: 13px; color: var(--gray); margin-bottom: 4px; }
+        .stat-info .num { font-size: 28px; font-weight: 700; }
+        .empty { text-align: center; padding: 60px 20px; color: var(--gray); }
+        .empty i { font-size: 60px; margin-bottom: 16px; opacity: 0.4; }
+        .switch { position: relative; display: inline-block; width: 46px; height: 26px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #ccc; transition: 0.3s; border-radius: 26px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: white; transition: 0.3s; border-radius: 50%; }
+        input:checked + .slider { background: linear-gradient(135deg, var(--primary), var(--purple)); }
+        input:checked + .slider:before { transform: translateX(20px); }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+        .modal.active { display: flex; }
+        .modal-content { background: var(--white); border-radius: 12px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px; border-bottom: 1px solid var(--border); }
+        .modal-header h3 { font-size: 18px; }
+        .modal-close { background: none; border: none; font-size: 24px; color: var(--gray); cursor: pointer; width: 32px; height: 32px; border-radius: 6px; }
+        .modal-close:hover { background: var(--bg); }
+        .modal-body { padding: 20px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 0 20px 20px; }
+        .toast { position: fixed; top: 90px; right: 20px; background: var(--white); padding: 14px 20px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px; z-index: 1001; animation: slideIn 0.3s ease; border-left: 4px solid var(--success); }
+        .toast.error { border-left-color: var(--danger); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .login-box { max-width: 400px; margin: 100px auto; background: var(--white); padding: 40px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .login-box h2 { text-align: center; margin-bottom: 30px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn { flex: 1; padding: 10px; border: none; background: var(--bg); border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .tab-btn.active { background: linear-gradient(135deg, var(--primary) 0%, var(--purple) 100%); color: white; }
+        .sync-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--success); background: #d1fae5; padding: 4px 10px; border-radius: 20px; }
+        .sync-status.syncing { color: var(--warning); background: #fef3c7; }
+        .footer { text-align: center; padding: 20px; color: var(--gray); font-size: 13px; border-top: 1px solid var(--border); margin-top: auto; }
+        @media (max-width: 768px) { .main { flex-direction: column; } .sidebar { width: 100%; position: static; } .form-row { grid-template-columns: 1fr; } .header-content { flex-direction: column; gap: 10px; } }
+    </style>
+</head>
+<body>
+    <!-- 登录界面 -->
+    <div id="loginPage" class="login-box">
+        <h2><i class="fas fa-cloud"></i> 云端事务管理</h2>
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchLoginTab('login')">登录</button>
+            <button class="tab-btn" onclick="switchLoginTab('register')">注册</button>
+        </div>
+        <form id="loginForm">
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" id="loginUsername" required placeholder="请输入用户名">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="loginPassword" required placeholder="请输入密码">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%">
+                <i class="fas fa-sign-in-alt"></i> 登录
+            </button>
+        </form>
+        <form id="registerForm" style="display:none;">
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" id="regUsername" required placeholder="请输入用户名">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="regPassword" required placeholder="至少6位密码">
+            </div>
+            <div class="form-group">
+                <label>确认密码</label>
+                <input type="password" id="regPassword2" required placeholder="再次输入密码">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%">
+                <i class="fas fa-user-plus"></i> 注册
+            </button>
+        </form>
+        <p style="text-align:center;margin-top:20px;color:var(--gray);font-size:13px;">
+            默认账号: admin / 123456
+        </p>
+    </div>
+
+    <!-- 主应用界面 -->
+    <div id="appPage" style="display:none;">
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-tasks"></i>
+                    <div>
+                        <h1>重要事务记录与闹钟提醒</h1>
+                        <p>云端同步版 - 多设备实时共享</p>
+                    </div>
+                </div>
+                <div class="user-info">
+                    <span class="sync-status" id="syncStatus">
+                        <i class="fas fa-check-circle"></i> 已同步
+                    </span>
+                    <span id="currentUser"></span>
+                    <button class="btn btn-secondary btn-sm" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i> 退出
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="main">
+            <aside class="sidebar">
+                <nav>
+                    <button class="nav-item active" data-tab="tasks" onclick="showTab('tasks')">
+                        <i class="fas fa-list-check"></i><span>事务列表</span>
+                    </button>
+                    <button class="nav-item" data-tab="add" onclick="showTab('add')">
+                        <i class="fas fa-plus-circle"></i><span>添加事务</span>
+                    </button>
+                    <button class="nav-item" data-tab="alarms" onclick="showTab('alarms')">
+                        <i class="fas fa-clock"></i><span>闹钟提醒</span>
+                    </button>
+                    <button class="nav-item" data-tab="stats" onclick="showTab('stats')">
+                        <i class="fas fa-chart-bar"></i><span>统计概览</span>
+                    </button>
+                </nav>
+            </aside>
+
+            <main class="content">
+                <div id="tasks" class="tab active">
+                    <h2><i class="fas fa-list-check"></i> 事务列表</h2>
+                    <div class="filter-bar">
+                        <select id="filterPriority" onchange="loadTasks()">
+                            <option value="">全部优先级</option>
+                            <option value="high">高优先级</option>
+                            <option value="medium">中优先级</option>
+                            <option value="low">低优先级</option>
+                        </select>
+                        <select id="filterCategory" onchange="loadTasks()">
+                            <option value="">全部分类</option>
+                            <option value="工作">工作</option>
+                            <option value="个人">个人</option>
+                            <option value="健康">健康</option>
+                            <option value="学习">学习</option>
+                            <option value="其他">其他</option>
+                        </select>
+                        <button class="btn btn-primary btn-sm" onclick="loadTasks()">
+                            <i class="fas fa-sync"></i> 刷新
+                        </button>
+                    </div>
+                    <div id="taskList"></div>
+                    <div id="emptyState" class="empty" style="display:none;">
+                        <i class="fas fa-inbox"></i>
+                        <p>暂无事务记录</p>
+                        <button class="btn btn-primary" onclick="showTab('add')">添加第一个事务</button>
+                    </div>
+                </div>
+
+                <div id="add" class="tab">
+                    <h2><i class="fas fa-plus-circle"></i> 添加新事务</h2>
+                    <form id="taskForm" onsubmit="saveTask(event)">
+                        <div class="form-group">
+                            <label>标题 <span style="color:var(--danger)">*</span></label>
+                            <input type="text" id="taskTitle" required>
+                        </div>
+                        <div class="form-group">
+                            <label>描述</label>
+                            <textarea id="taskDesc"></textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>优先级</label>
+                                <select id="taskPriority">
+                                    <option value="high">高优先级</option>
+                                    <option value="medium" selected>中优先级</option>
+                                    <option value="low">低优先级</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>分类</label>
+                                <select id="taskCategory">
+                                    <option value="工作" selected>工作</option>
+                                    <option value="个人">个人</option>
+                                    <option value="健康">健康</option>
+                                    <option value="学习">学习</option>
+                                    <option value="其他">其他</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>截止日期</label>
+                                <input type="date" id="taskDate">
+                            </div>
+                            <div class="form-group">
+                                <label><input type="checkbox" id="taskAlarm" onchange="toggleAlarmTime()"> 设置提醒</label>
+                                <input type="time" id="taskAlarmTime" value="09:00" disabled>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> 保存事务</button>
+                        <button type="button" class="btn btn-secondary" onclick="resetTaskForm()">重置</button>
+                    </form>
+                </div>
+
+                <div id="alarms" class="tab">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+                        <h2><i class="fas fa-clock"></i> 闹钟提醒</h2>
+                        <button class="btn btn-primary" onclick="openAlarmModal()">
+                            <i class="fas fa-plus"></i> 添加新提醒
+                        </button>
+                    </div>
+                    <div style="background:#dbeafe;border-left:4px solid var(--primary);padding:14px 16px;border-radius:6px;margin-bottom:20px;color:#1e40af;">
+                        <i class="fas fa-info-circle"></i> 设置的提醒将在指定时间通过浏览器通知提醒您。所有登录用户都能看到相同的提醒。
+                    </div>
+                    <div id="alarmList"></div>
+                </div>
+
+                <div id="stats" class="tab">
+                    <h2><i class="fas fa-chart-bar"></i> 统计概览</h2>
+                    <div class="stats">
+                        <div class="stat">
+                            <div class="stat-icon blue"><i class="fas fa-tasks"></i></div>
+                            <div class="stat-info">
+                                <h4>总事务数</h4>
+                                <div class="num" id="statTotal">0</div>
+                            </div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+                            <div class="stat-info">
+                                <h4>已完成</h4>
+                                <div class="num" id="statDone">0</div>
+                            </div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-icon red"><i class="fas fa-exclamation-circle"></i></div>
+                            <div class="stat-info">
+                                <h4>高优先级</h4>
+                                <div class="num" id="statHigh">0</div>
+                            </div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-icon purple"><i class="fas fa-bell"></i></div>
+                            <div class="stat-info">
+                                <h4>活跃提醒</h4>
+                                <div class="num" id="statAlarms">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <footer class="footer">
+            <p>&copy; 2026 云端事务管理系统 | 数据实时同步 | <span id="apiStatus">API: 连接中...</span></p>
+        </footer>
+    </div>
+
+    <!-- 提醒弹窗 -->
+    <div class="modal" id="alarmModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>添加新提醒</h3>
+                <button class="modal-close" onclick="closeAlarmModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>提醒标题 <span style="color:var(--danger)">*</span></label>
+                    <input type="text" id="alarmTitle" required>
+                </div>
+                <div class="form-group">
+                    <label>提醒时间 <span style="color:var(--danger)">*</span></label>
+                    <input type="time" id="alarmTime" value="09:00" required>
+                </div>
+                <div class="form-group">
+                    <label>重复模式</label>
+                    <select id="alarmRepeat">
+                        <option value="">仅一次</option>
+                        <option value="daily">每天</option>
+                        <option value="weekly">每周</option>
+                        <option value="monthly">每月</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <textarea id="alarmNote"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeAlarmModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveAlarm()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastBox"></div>
+
+    <script>
+        // API配置 - 使用相对路径，Nginx会反向代理到后端
+        const API_BASE = '/api';
+        
+        let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            if (currentUser) {
+                showApp();
+                checkAPIStatus();
+            } else {
+                showLogin();
+            }
+        });
+
+        // 切换登录/注册标签
+        function switchLoginTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            if (tab === 'login') {
+                document.getElementById('loginForm').style.display = 'block';
+                document.getElementById('registerForm').style.display = 'none';
+            } else {
+                document.getElementById('loginForm').style.display = 'none';
+                document.getElementById('registerForm').style.display = 'block';
+            }
+        }
+
+        // 登录
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            try {
+                const res = await fetch(`${API_BASE}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+                
+                if (data.token) {
+                    currentUser = { id: 1, username: data.username, token: data.token };
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    showApp();
+                    showToast('登录成功');
+                } else {
+                    showToast(data.error || '登录失败', 'error');
+                }
+            } catch (err) {
+                showToast('网络错误，请检查API服务', 'error');
+            }
+        });
+
+        // 注册
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('regUsername').value;
+            const password = document.getElementById('regPassword').value;
+            const password2 = document.getElementById('regPassword2').value;
+            
+            if (password !== password2) {
+                showToast('两次密码不一致', 'error');
+                return;
+            }
+            
+            try {
+                const res = await fetch(`${API_BASE}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+                
+                if (data.message || data.success) {
+                    showToast('注册成功，请登录');
+                    switchLoginTab('login');
+                    document.querySelector('.tab-btn').click();
+                } else {
+                    showToast(data.error || '注册失败', 'error');
+                }
+            } catch (err) {
+                showToast('网络错误', 'error');
+            }
+        });
+
+        // 显示登录页
+        function showLogin() {
+            document.getElementById('loginPage').style.display = 'block';
+            document.getElementById('appPage').style.display = 'none';
+        }
+
+        // 显示应用
+        function showApp() {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('appPage').style.display = 'block';
+            document.getElementById('currentUser').textContent = currentUser.username;
+            loadTasks();
+            loadAlarms();
+            loadStats();
+        }
+
+        // 退出登录
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            showLogin();
+        }
+
+        // 检查API状态
+        async function checkAPIStatus() {
+            try {
+                const res = await fetch(`${API_BASE}/health`);
+                if (res.ok) {
+                    document.getElementById('apiStatus').textContent = 'API: 已连接';
+                    document.getElementById('apiStatus').style.color = 'var(--success)';
+                }
+            } catch {
+                document.getElementById('apiStatus').textContent = 'API: 未连接';
+                document.getElementById('apiStatus').style.color = 'var(--danger)';
+            }
+        }
+
+        // 切换标签
+        function showTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(tab).classList.add('active');
+            document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+            if (tab === 'tasks') loadTasks();
+            if (tab === 'alarms') loadAlarms();
+            if (tab === 'stats') loadStats();
+        }
+
+        // 加载事务列表
+        async function loadTasks() {
+            if (!currentUser) return;
+            
+            setSyncStatus('syncing');
+            
+            try {
+                const res = await fetch(`${API_BASE}/tasks`, {
+                    headers: { 'Authorization': `Bearer ${currentUser.token}` }
+                });
+                const data = await res.json();
+                
+                renderTasks(data);
+                setSyncStatus('synced');
+            } catch (err) {
+                showToast('加载数据失败', 'error');
+                setSyncStatus('error');
+            }
+        }
+
+        // 渲染事务
+        function renderTasks(tasks) {
+            const list = document.getElementById('taskList');
+            const empty = document.getElementById('emptyState');
+            
+            if (!tasks || tasks.length === 0) {
+                list.innerHTML = '';
+                empty.style.display = 'block';
+                return;
+            }
+            
+            empty.style.display = 'none';
+            list.innerHTML = tasks.map(t => `
+                <div class="card ${t.priority} ${t.completed ? 'completed' : ''}">
+                    <div class="card-header">
+                        <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTask('${t.id}', ${!t.completed})">
+                        <span class="card-title">${escapeHtml(t.title)}</span>
+                        <span class="badge badge-${t.priority}">${t.priority === 'high' ? '高' : t.priority === 'medium' ? '中' : '低'}</span>
+                        <div class="card-actions">
+                            <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    ${t.description ? `<p style="color:var(--gray);font-size:14px;margin-left:28px;">${escapeHtml(t.description)}</p>` : ''}
+                    <div class="card-meta">
+                        ${t.due_date ? `<span><i class="fas fa-calendar"></i> ${t.due_date}</span>` : ''}
+                        <span><i class="fas fa-tags"></i> ${t.category}</span>
+                        ${t.has_alarm ? `<span><i class="fas fa-bell"></i> ${t.alarm_time}</span>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 保存事务
+        async function saveTask(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+            
+            const task = {
+                user_id: currentUser.id,
+                title: document.getElementById('taskTitle').value,
+                description: document.getElementById('taskDesc').value,
+                priority: document.getElementById('taskPriority').value,
+                category: document.getElementById('taskCategory').value,
+                due_date: document.getElementById('taskDate').value,
+                has_alarm: document.getElementById('taskAlarm').checked,
+                alarm_time: document.getElementById('taskAlarmTime').value
+            };
+            
+            try {
+                const res = await fetch(`${API_BASE}/tasks`, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentUser.token}`
+                    },
+                    body: JSON.stringify(task)
+                });
+                
+                if (res.ok) {
+                    showToast('事务添加成功');
+                    resetTaskForm();
+                    showTab('tasks');
+                    loadTasks();
+                    loadStats();
+                } else {
+                    showToast('保存失败', 'error');
+                }
+            } catch (err) {
+                showToast('网络错误', 'error');
+            }
+        }
+
+        // 切换事务完成状态
+        async function toggleTask(id, completed) {
+            try {
+                const res = await fetch(`${API_BASE}/tasks/${id}`, {
+                    method: 'PUT',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentUser.token}`
+                    },
+                    body: JSON.stringify({ completed })
+                });
+                
+                if (res.ok) {
+                    loadTasks();
+                    loadStats();
+                }
+            } catch (err) {
+                showToast('更新失败', 'error');
+            }
+        }
+
+        // 删除事务
+        async function deleteTask(id) {
+            if (!confirm('确定要删除吗？')) return;
+            
+            try {
+                const res = await fetch(`${API_BASE}/tasks/${id}`, { 
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${currentUser.token}` }
+                });
+                if (res.ok) {
+                    showToast('已删除');
+                    loadTasks();
+                    loadStats();
+                }
+            } catch (err) {
+                showToast('删除失败', 'error');
+            }
+        }
+
+        // 加载提醒
+        async function loadAlarms() {
+            if (!currentUser) return;
+            
+            try {
+                const res = await fetch(`${API_BASE}/alarms`, {
+                    headers: { 'Authorization': `Bearer ${currentUser.token}` }
+                });
+                const data = await res.json();
+                renderAlarms(data);
+            } catch (err) {
+                console.error('加载提醒失败');
+            }
+        }
+
+        // 渲染提醒
+        function renderAlarms(alarms) {
+            const list = document.getElementById('alarmList');
+            if (!alarms || alarms.length === 0) {
+                list.innerHTML = '<div class="empty"><i class="fas fa-bell-slash"></i><p>暂无提醒</p></div>';
+                return;
+            }
+            
+            list.innerHTML = alarms.map(a => `
+                <div class="card" style="display:flex;align-items:center;gap:16px;">
+                    <div style="width:48px;height:48px;background:linear-gradient(135deg,var(--purple),#9d8aff);border-radius:10px;display:flex;align-items:center;justify-content:center;color:white;font-size:20px;">
+                        <i class="fas fa-bell"></i>
+                    </div>
+                    <div style="flex:1;">
+                        <h4>${escapeHtml(a.title)}</h4>
+                        <p style="font-size:13px;color:var(--gray);">
+                            <i class="fas fa-clock"></i> ${a.time}
+                            ${a.repeat ? ` · <i class="fas fa-redo"></i> ${a.repeat === 'daily' ? '每天' : a.repeat === 'weekly' ? '每周' : '每月'}` : ''}
+                        </p>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" ${a.enabled ? 'checked' : ''} onchange="toggleAlarm('${a.id}', this.checked)">
+                        <span class="slider"></span>
+                    </label>
+                    <button class="btn btn-danger btn-sm" onclick="deleteAlarm('${a.id}')">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // 保存提醒
+        async function saveAlarm() {
+            if (!currentUser) return;
+            
+            const alarm = {
+                user_id: currentUser.id,
+                title: document.getElementById('alarmTitle').value,
+                time: document.getElementById('alarmTime').value,
+                repeat: document.getElementById('alarmRepeat').value,
+                note: document.getElementById('alarmNote').value
+            };
+            
+            if (!alarm.title || !alarm.time) {
+                showToast('请填写完整信息', 'error');
+                return;
+            }
+            
+            try {
+                const res = await fetch(`${API_BASE}/alarms`, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentUser.token}`
+                    },
+                    body: JSON.stringify(alarm)
+                });
+                
+                if (res.ok) {
+                    showToast('提醒添加成功');
+                    closeAlarmModal();
+                    loadAlarms();
+                    loadStats();
+                }
+            } catch (err) {
+                showToast('保存失败', 'error');
+            }
+        }
+
+        // 切换提醒状态
+        async function toggleAlarm(id, enabled) {
+            try {
+                await fetch(`${API_BASE}/alarms/${id}`, {
+                    method: 'PUT',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentUser.token}`
+                    },
+                    body: JSON.stringify({ enabled })
+                });
+                loadStats();
+            } catch (err) {
+                showToast('更新失败', 'error');
+            }
+        }
+
+        // 删除提醒
+        async function deleteAlarm(id) {
+            if (!confirm('确定要删除吗？')) return;
+            
+            try {
+                await fetch(`${API_BASE}/alarms/${id}`, { 
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${currentUser.token}` }
+                });
+                loadAlarms();
+                loadStats();
+            } catch (err) {
+                showToast('删除失败', 'error');
+            }
+        }
+
+        // 加载统计
+        async function loadStats() {
+            if (!currentUser) return;
+            
+            try {
+                // 获取任务数据计算统计
+                const tasksRes = await fetch(`${API_BASE}/tasks`, {
+                    headers: { 'Authorization': `Bearer ${currentUser.token}` }
+                });
+                const tasks = await tasksRes.json();
+                
+                const alarmsRes = await fetch(`${API_BASE}/alarms`, {
+                    headers: { 'Authorization': `Bearer ${currentUser.token}` }
+                });
+                const alarms = await alarmsRes.json();
+                
+                document.getElementById('statTotal').textContent = tasks.length || 0;
+                document.getElementById('statDone').textContent = tasks.filter(t => t.completed).length || 0;
+                document.getElementById('statHigh').textContent = tasks.filter(t => t.priority === 'high').length || 0;
+                document.getElementById('statAlarms').textContent = alarms.length || 0;
+            } catch (err) {
+                console.error('加载统计失败');
+            }
+        }
+
+        // 工具函数
+        function toggleAlarmTime() {
+            document.getElementById('taskAlarmTime').disabled = !document.getElementById('taskAlarm').checked;
+        }
+
+        function resetTaskForm() {
+            document.getElementById('taskForm').reset();
+            document.getElementById('taskAlarmTime').disabled = true;
+        }
+
+        function openAlarmModal() {
+            document.getElementById('alarmModal').classList.add('active');
+        }
+
+        function closeAlarmModal() {
+            document.getElementById('alarmModal').classList.remove('active');
+            document.getElementById('alarmTitle').value = '';
+            document.getElementById('alarmNote').value = '';
+        }
+
+        function setSyncStatus(status) {
+            const el = document.getElementById('syncStatus');
+            if (status === 'syncing') {
+                el.innerHTML = '<i class="fas fa-sync fa-spin"></i> 同步中...';
+                el.classList.add('syncing');
+            } else if (status === 'synced') {
+                el.innerHTML = '<i class="fas fa-check-circle"></i> 已同步';
+                el.classList.remove('syncing');
+            } else {
+                el.innerHTML = '<i class="fas fa-exclamation-circle"></i> 同步失败';
+                el.classList.remove('syncing');
+            }
+        }
+
+        function showToast(msg, type = 'success') {
+            const box = document.getElementById('toastBox');
+            const toast = document.createElement('div');
+            toast.className = 'toast ' + type;
+            const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+            toast.innerHTML = `<i class="fas ${icon}"></i><span>${msg}</span>`;
+            box.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        // 定期刷新数据（每30秒）
+        setInterval(() => {
+            if (currentUser && document.getElementById('appPage').style.display !== 'none') {
+                loadTasks();
+                loadAlarms();
+            }
+        }, 30000);
+
+        // 设置默认日期
+        document.getElementById('taskDate').value = new Date().toISOString().split('T')[0];
+    </script>
+</body>
+</html>
