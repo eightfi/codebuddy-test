@@ -281,13 +281,3 @@ docker logs task-web
 ## 🤝 贡献指南
 
 欢迎提交 Issue 和 Pull Request！
-
-## 📄 许可证
-
-MIT License
-
----
-
-<p align="center">
-  用 ❤️ 和 ☕ 打造
-</p>
